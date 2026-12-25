@@ -40,4 +40,8 @@
     <string name="button_battery">Allow background use</string>
     <string name="battery_exempt">Unrestricted battery use</string>
     <string name="result_unreachable">Home Assistant not reached</string>
+    <string name="button_notifications">Allow notification access (WhatsApp)</string>
+    <string name="notification_access">Notification access (only for WhatsApp calls)</string>
+    <string name="app_calls">Report WhatsApp calls</string>
+    <string name="result_no_wifi">Not sent: no Wi-Fi</string>
 </resources>

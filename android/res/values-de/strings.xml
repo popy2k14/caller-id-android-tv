@@ -38,4 +38,8 @@
     <string name="button_battery">Hintergrundnutzung erlauben</string>
     <string name="battery_exempt">Akku-Nutzung uneingeschränkt</string>
     <string name="result_unreachable">Home Assistant nicht erreicht</string>
+    <string name="button_notifications">Benachrichtigungszugriff erlauben (WhatsApp)</string>
+    <string name="notification_access">Benachrichtigungszugriff (nur für WhatsApp-Anrufe)</string>
+    <string name="app_calls">WhatsApp-Anrufe melden</string>
+    <string name="result_no_wifi">Nicht gesendet: kein WLAN</string>
 </resources>

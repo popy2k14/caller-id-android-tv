@@ -51,6 +51,15 @@ public class MainActivity extends Activity
             }
         });
         l.addView(show);
+        CheckBox calls = new CheckBox(this);
+        calls.setText(getString(R.string.app_calls));
+        calls.setChecked(Reporter.appCalls(this));
+        calls.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            public void onCheckedChanged(CompoundButton b, boolean on) {
+                Reporter.prefs(MainActivity.this).edit().putBoolean("app_calls", on).apply();
+            }
+        });
+        if (Reporter.hasListener(this)) l.addView(calls);
 
         l.addView(button(getString(R.string.button_save), new Runnable() {
             public void run() { save(); }
@@ -63,6 +72,9 @@ public class MainActivity extends Activity
                 startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
                     Uri.fromParts("package", getPackageName(), null)));
             }
+        }));
+        if (Reporter.hasListener(this)) l.addView(button(getString(R.string.button_notifications), new Runnable() {
+            public void run() { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
         }));
         l.addView(button(getString(R.string.button_app_settings), new Runnable() {
             public void run() {
@@ -133,6 +145,7 @@ public class MainActivity extends Activity
             t.append(Reporter.granted(this, Reporter.PERMISSIONS[i]) ? "\u2713 " : "\u2717 ").append(getString(names[i])).append('\n');
         }
         t.append(Reporter.batteryExempt(this) ? "\u2713 " : "\u2717 ").append(getString(R.string.battery_exempt)).append('\n');
+        if (Reporter.hasListener(this)) t.append(Reporter.notificationAccess(this) ? "\u2713 " : "\u2717 ").append(getString(R.string.notification_access)).append('\n');
         t.append('\n').append(getString(R.string.title_target)).append('\n').append(Sender.url(Reporter.target(this)))
             .append('\n').append(getString(Reporter.password(this).isEmpty() ? R.string.not_encrypted : R.string.encrypted));
         t.append("\n\n").append(getString(R.string.title_last)).append('\n')

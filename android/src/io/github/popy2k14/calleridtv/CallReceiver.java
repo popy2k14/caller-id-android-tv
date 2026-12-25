@@ -81,7 +81,11 @@ public class CallReceiver extends BroadcastReceiver {
         }
         Reporter.THREAD.execute(new Runnable() {
             @Override public void run() {
-                try { Reporter.report(app, status, number, info); } finally { if (pending != null) pending.finish(); }
+                try {
+                    // WhatsApp calls arrive here too, but without a number. Its notification has the name.
+                    boolean named = status.equals("ringing") && number.isEmpty() && Reporter.namedByApp(app);
+                    if (!named) Reporter.report(app, status, number, info);
+                } finally { if (pending != null) pending.finish(); }
             }
         });
     }

@@ -66,10 +66,50 @@ The app is available in English and German and follows the language of the phone
    in Home Assistant, and the password if you set one.
 3. In the Android app settings, turn off "Pause app activity if unused".
 
-To build the APK yourself, run `KS_PASS=<your password> android/build.sh`. It creates a signing key on first use.
+### WhatsApp calls
+
+The standard APK also pauses the TV for WhatsApp calls, but Android does not pass on who is calling.
+
+`android/CallerIdForAndroidTV-WhatsApp.apk` shows name and photo as well. For this it needs access to notifications.
+Android then lets the app read all notifications, but it only looks at WhatsApp call notifications.
+You can switch between the two APKs at any time, the settings are kept.
+
+**1. Install with adb.** Google Play Protect refuses to install downloaded apps with this access, without offering
+"Install anyway". Installing from a computer works:
+
+1. Install the [Android SDK Platform Tools](https://developer.android.com/tools/releases/platform-tools) on the computer.
+2. On the phone, turn on **USB debugging** in the **Developer options** and connect it by USB.
+3. Run this command and confirm the prompt on the phone:
+
+   ```
+   adb install -r CallerIdForAndroidTV-WhatsApp.apk
+   ```
+
+4. Turn USB debugging off again if you do not need it.
+
+**2. Allow restricted settings** (Android 13 and newer). Android blocks notification access for apps that were not
+installed from an app store:
+
+1. In the app, tap **Allow notification access (WhatsApp)** and try to turn it on. Android shows that the setting is
+   restricted. The option in step 4 may only appear after this.
+2. Open the phone's **Settings** and tap **Apps**.
+3. Tap **Caller ID for Android TV**. If it is not listed, tap **See all apps** first.
+4. Tap **More** (the three dots) and then **Allow restricted settings**.
+5. Follow the on-screen instructions.
+
+See also the [Google help page about restricted settings](https://support.google.com/android/answer/12623953).
+Google recommends this only for apps whose developer you trust.
+
+**3. Allow notification access.** Tap **Allow notification access (WhatsApp)** in the app again and turn it on.
+The app then shows a check mark next to "Notification access".
+
+### Building
+
+To build the APKs yourself, run `KS_PASS=<your password> android/build.sh`. It creates a signing key on first use.
 
 ## Limitations
 
 - If playback was already paused before the call, it still starts after you hang up.
 - Intended for use in your home network only. Do not expose port 7676 to the internet.
-- WhatsApp and other internet calls are not detected.
+- Of the internet calls, only WhatsApp has been tested.
+- Reports are only sent over Wi-Fi. A phone on mobile data sends nothing.

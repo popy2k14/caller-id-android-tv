@@ -10,6 +10,19 @@ import java.util.Map;
 
 /** Sends a report as multipart/form-data. Plain Java, no Android classes. */
 final class Sender {
+    /** Opens the connection over the right network. */
+    interface Connector {
+        HttpURLConnection open(URL url) throws IOException;
+    }
+
+    /** Thrown by a Connector while the phone is not connected to Wi-Fi. */
+    static final class NoWifi extends IOException {
+        NoWifi() { super("no Wi-Fi"); }
+    }
+
+    static final int NO_WIFI = -1;
+    private static final int WIFI_WAIT_MS = 2000;
+
     private Sender() {}
 
     /** "192.168.1.5" -> http://192.168.1.5:7676/call; a full URL is kept as it is. */
@@ -30,18 +43,21 @@ final class Sender {
     /**
      * Repeats the report until it arrives or the time is up. Right after the phone wakes up,
      * the network can be blocked or not ready for a moment. Failed attempts are added to log.
-     * Returns the HTTP status, or 0 if Home Assistant was not reached.
+     * Returns the HTTP status, 0 if Home Assistant was not reached, or NO_WIFI.
      */
     static int sendWithRetry(String target, Map<String, String> fields, byte[] photo, byte[] key,
-            long budgetMs, StringBuilder log) {
+            long budgetMs, StringBuilder log, Connector connector) {
         long start = System.nanoTime();
         long pause = 200;
         while (true) {
             long begin = (System.nanoTime() - start) / 1000000;
             try {
-                int code = send(target, fields, photo, key);
+                int code = send(target, fields, photo, key, connector);
                 log.append("  ").append(begin).append(" ms: HTTP ").append(code).append('\n');
                 return code;
+            } catch (NoWifi e) {
+                // Wi-Fi may just be waking up, but away from home there is nothing to wait for
+                if (begin >= WIFI_WAIT_MS) return NO_WIFI;
             } catch (Exception e) {
                 log.append("  ").append(begin).append(" ms: ").append(e).append('\n');
             }
@@ -56,7 +72,8 @@ final class Sender {
     }
 
     /** Encrypts the report if key is not null. */
-    static int send(String target, Map<String, String> fields, byte[] photo, byte[] key)
+    static int send(String target, Map<String, String> fields, byte[] photo, byte[] key,
+            Connector connector)
             throws IOException, GeneralSecurityException {
         String boundary = "call" + Long.toHexString(System.nanoTime());
         ByteArrayOutputStream b = new ByteArrayOutputStream();
@@ -80,7 +97,7 @@ final class Sender {
             type = SecureBox.CONTENT_TYPE;
         }
 
-        HttpURLConnection c = (HttpURLConnection) new URL(url(target)).openConnection();
+        HttpURLConnection c = connector.open(new URL(url(target)));
         try {
             c.setConnectTimeout(1500);
             c.setReadTimeout(2500);
