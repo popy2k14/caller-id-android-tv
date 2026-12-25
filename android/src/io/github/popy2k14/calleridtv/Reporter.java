@@ -10,6 +10,7 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.ContactsContract;
+import android.util.Base64;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.text.SimpleDateFormat;
@@ -39,6 +40,30 @@ final class Reporter {
     static String target(Context c) { return prefs(c).getString("target", "homeassistant.local"); }
 
     static String device(Context c) { return prefs(c).getString("device", Build.MODEL); }
+
+    static String password(Context c) { return prefs(c).getString("password", ""); }
+
+    /** The key derived from the password, or null without a password. */
+    private static byte[] key(Context c) {
+        String k = prefs(c).getString("key", "");
+        return k.isEmpty() ? null : Base64.decode(k, Base64.NO_WRAP);
+    }
+
+    /** Stores password and key. Runs on THREAD because deriving the key takes a moment. */
+    static void setPassword(final Context c, final String password) {
+        THREAD.execute(new Runnable() {
+            @Override public void run() {
+                if (password.equals(password(c))) return;
+                try {
+                    String k = password.isEmpty() ? ""
+                        : Base64.encodeToString(SecureBox.deriveKey(password), Base64.NO_WRAP);
+                    prefs(c).edit().putString("password", password).putString("key", k).commit();
+                } catch (Exception e) {
+                    prefs(c).edit().putString("last", c.getString(R.string.error, e.toString())).commit();
+                }
+            }
+        });
+    }
 
     static boolean granted(Context c, String permission) {
         return c.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
@@ -75,8 +100,7 @@ final class Reporter {
         String result = "";
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
-                int code = Sender.send(target(c), f, photo);
-                result = "HTTP " + code;
+                result = resultText(c, Sender.send(target(c), f, photo, key(c)));
                 break;
             } catch (Exception e) {
                 result = c.getString(R.string.error, e.getMessage());
@@ -86,6 +110,17 @@ final class Reporter {
         prefs(c).edit().putString("last",
             time + "  " + statusText(c, status) + "  " + name
                 + (photo != null ? "  (" + c.getString(R.string.with_photo) + ")" : "") + "\n" + result + "\n" + info).apply();
+    }
+
+    private static String resultText(Context c, int code) {
+        switch (code) {
+            case 200: return c.getString(R.string.result_ok);
+            case 401: return c.getString(R.string.result_password_missing);
+            case 403: return c.getString(R.string.result_password_wrong);
+            case 412: return c.getString(R.string.result_clock);
+            case 428: return c.getString(R.string.result_password_unused);
+            default: return "HTTP " + code;
+        }
     }
 
     /** Status as shown in the app. The report itself always uses the English keyword. */

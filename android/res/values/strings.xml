@@ -28,4 +28,13 @@
     <string name="number">Number</string>
     <string name="yes">yes</string>
     <string name="no">no</string>
+    <string name="label_password">Password (as configured in Home Assistant, empty = no encryption)</string>
+    <string name="show_password">Show password</string>
+    <string name="encrypted">encrypted</string>
+    <string name="not_encrypted">not encrypted</string>
+    <string name="result_ok">Received by Home Assistant</string>
+    <string name="result_password_missing">Rejected: Home Assistant expects a password</string>
+    <string name="result_password_wrong">Rejected: wrong password</string>
+    <string name="result_clock">Rejected: the clocks of phone and Home Assistant differ too much</string>
+    <string name="result_password_unused">Rejected: no password is set in Home Assistant</string>
 </resources>

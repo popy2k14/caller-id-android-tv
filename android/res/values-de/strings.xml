@@ -26,4 +26,13 @@
     <string name="number">Nummer</string>
     <string name="yes">ja</string>
     <string name="no">nein</string>
+    <string name="label_password">Passwort (wie in Home Assistant, leer = keine Verschlüsselung)</string>
+    <string name="show_password">Passwort anzeigen</string>
+    <string name="encrypted">verschlüsselt</string>
+    <string name="not_encrypted">nicht verschlüsselt</string>
+    <string name="result_ok">In Home Assistant angekommen</string>
+    <string name="result_password_missing">Abgelehnt: Home Assistant erwartet ein Passwort</string>
+    <string name="result_password_wrong">Abgelehnt: falsches Passwort</string>
+    <string name="result_clock">Abgelehnt: Die Uhren von Handy und Home Assistant weichen zu stark ab</string>
+    <string name="result_password_unused">Abgelehnt: In Home Assistant ist kein Passwort gesetzt</string>
 </resources>

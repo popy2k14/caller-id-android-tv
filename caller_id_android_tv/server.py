@@ -1,11 +1,13 @@
 """Caller ID for Android TV: receives reports from the Android app, shows the call on the TV
 in the phone's room (app "Notifications for Android TV") and pauses playback."""
 import base64
+import hashlib
 import json
 import os
 import queue
 import threading
 import time
+import unicodedata
 import urllib.request
 from email.parser import BytesParser
 from email.policy import HTTP
@@ -18,6 +20,12 @@ HA = os.environ.get("HA_API", "http://supervisor/core/api")
 TOKEN = os.environ.get("SUPERVISOR_TOKEN", "")
 OFF = {"off", "standby", "unavailable", "unknown", ""}
 NO_ROOM = {"unavailable", "unknown", "none", ""}
+
+# Encrypted reports, see SecureBox.java for the format
+MAGIC = b"CID1"
+SALT = b"caller-id-android-tv"
+ROUNDS = 600_000
+MAX_AGE = 60  # seconds a report may deviate from our clock
 
 # Icon for contacts without a photo. The TV app always expects an image.
 NO_PHOTO = base64.b64decode(
@@ -83,6 +91,46 @@ def parse_form(ctype, body):
         p.get_param("name", header="content-disposition") or "": p.get_payload(decode=True) or b""
         for p in msg.iter_parts()
     }
+
+
+class Rejected(Exception):
+    """A report that is not accepted, with the HTTP status for the phone."""
+
+    def __init__(self, code, reason):
+        super().__init__(reason)
+        self.code = code
+
+
+class SecureBox:
+    """Opens encrypted reports (AES-256-GCM) and rejects old and repeated ones."""
+
+    def __init__(self, password):
+        from cryptography.exceptions import InvalidTag  # only needed with a password
+        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+        secret = unicodedata.normalize("NFC", password).encode()
+        self.aes = AESGCM(hashlib.pbkdf2_hmac("sha256", secret, SALT, ROUNDS, 32))
+        self.invalid = InvalidTag
+        self.seen = {}  # nonce -> time after which it can be forgotten
+        self.lock = threading.Lock()
+
+    def open(self, data):
+        if not data.startswith(MAGIC):
+            raise Rejected(401, "not encrypted")
+        nonce = data[4:16]
+        try:
+            plain = self.aes.decrypt(nonce, data[16:], MAGIC)
+        except (self.invalid, ValueError):
+            raise Rejected(403, "wrong password or damaged") from None
+        now = time.time()
+        if abs(now - int.from_bytes(plain[:8], "big") / 1000) > MAX_AGE:
+            raise Rejected(412, "too old, or the clocks of phone and Home Assistant differ")
+        with self.lock:
+            self.seen = {n: t for n, t in self.seen.items() if t > now}
+            if nonce in self.seen:
+                raise Rejected(409, "repeated")
+            self.seen[nonce] = now + 2 * MAX_AGE
+        end = 10 + int.from_bytes(plain[8:10], "big")
+        return plain[10:end].decode("latin-1"), plain[end:]
 
 
 def show_on_tv(ip, title, text, image, seconds):
@@ -192,6 +240,7 @@ class CallManager:
 class Handler(BaseHTTPRequestHandler):
     timeout = 15
     manager = None
+    box = None  # set if a password is configured
 
     def log_message(self, *args):
         pass
@@ -212,9 +261,17 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             return self.reply(400, b"invalid")
         try:
-            form = parse_form(self.headers.get("Content-Type", ""), self.rfile.read(size))
+            ctype, body = self.headers.get("Content-Type", ""), self.rfile.read(size)
+            if self.box:
+                ctype, body = self.box.open(body)
+            elif body.startswith(MAGIC):
+                raise Rejected(428, "encrypted, but no password is configured")
+            form = parse_form(ctype, body)
             status, device, name = (
                 form[k].decode("utf-8", "replace").strip()[:200] for k in ("status", "device", "name"))
+        except Rejected as err:
+            log(f"Report from {self.client_address[0]} rejected: {err}")
+            return self.reply(err.code, str(err).encode())
         except (KeyError, ValueError):
             return self.reply(400, b"invalid")
         self.reply(200, b"OK")
@@ -225,9 +282,15 @@ def main():
     with open(os.environ.get("OPTIONS_FILE", "/data/options.json"), encoding="utf-8") as f:
         options = json.load(f)
     Handler.manager = CallManager(options)
+    password = str(options.get("password") or "").strip()
+    if password:
+        Handler.box = SecureBox(password)
+        if len(password) < 12:
+            log("The password is short, 16 or more random characters are recommended")
     threading.Thread(target=Handler.manager.run, daemon=True).start()
     log(f"Ready on port {PORT}. Phones: {', '.join(p['name'] for p in options['phones'])}. "
-        f"TVs: {', '.join(t['name'] for t in options['tvs'])}.")
+        f"TVs: {', '.join(t['name'] for t in options['tvs'])}. "
+        f"Encryption: {'on' if password else 'off'}.")
     ThreadingHTTPServer((os.environ.get("BIND_ADDRESS", ""), PORT), Handler).serve_forever()
 
 

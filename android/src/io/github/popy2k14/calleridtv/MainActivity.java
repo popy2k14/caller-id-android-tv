@@ -7,8 +7,11 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
+import android.text.method.PasswordTransformationMethod;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -18,6 +21,7 @@ public class MainActivity extends Activity
         implements SharedPreferences.OnSharedPreferenceChangeListener {
     private EditText target;
     private EditText device;
+    private EditText password;
     private TextView info;
 
     @Override
@@ -34,6 +38,19 @@ public class MainActivity extends Activity
         l.addView(text(getString(R.string.label_device)));
         device = field(Reporter.device(this), InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         l.addView(device);
+        l.addView(text(getString(R.string.label_password)));
+        password = field(Reporter.password(this), InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        password.setTransformationMethod(PasswordTransformationMethod.getInstance());
+        l.addView(password);
+        CheckBox show = new CheckBox(this);
+        show.setText(getString(R.string.show_password));
+        show.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            public void onCheckedChanged(CompoundButton b, boolean on) {
+                password.setTransformationMethod(on ? null : PasswordTransformationMethod.getInstance());
+                password.setSelection(password.getText().length());
+            }
+        });
+        l.addView(show);
 
         l.addView(button(getString(R.string.button_save), new Runnable() {
             public void run() { save(); }
@@ -92,6 +109,7 @@ public class MainActivity extends Activity
         if (!t.isEmpty()) e.putString("target", t);
         if (!d.isEmpty()) e.putString("device", d);
         e.apply();
+        Reporter.setPassword(getApplicationContext(), password.getText().toString().trim());
     }
 
     private void test(final String status) {
@@ -108,7 +126,8 @@ public class MainActivity extends Activity
         for (int i = 0; i < names.length; i++) {
             t.append(Reporter.granted(this, Reporter.PERMISSIONS[i]) ? "\u2713 " : "\u2717 ").append(getString(names[i])).append('\n');
         }
-        t.append('\n').append(getString(R.string.title_target)).append('\n').append(Sender.url(Reporter.target(this)));
+        t.append('\n').append(getString(R.string.title_target)).append('\n').append(Sender.url(Reporter.target(this)))
+            .append('\n').append(getString(Reporter.password(this).isEmpty() ? R.string.not_encrypted : R.string.encrypted));
         t.append("\n\n").append(getString(R.string.title_last)).append('\n')
             .append(Reporter.prefs(this).getString("last", getString(R.string.none_yet)));
         info.setText(t.toString());

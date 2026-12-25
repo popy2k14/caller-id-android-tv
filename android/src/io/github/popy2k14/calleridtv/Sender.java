@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.security.GeneralSecurityException;
 import java.util.Map;
 
 /** Sends a report as multipart/form-data. Plain Java, no Android classes. */
@@ -26,7 +27,9 @@ final class Sender {
         return z.substring(0, start) + host + suffix;
     }
 
-    static int send(String target, Map<String, String> fields, byte[] photo) throws IOException {
+    /** Encrypts the report if key is not null. */
+    static int send(String target, Map<String, String> fields, byte[] photo, byte[] key)
+            throws IOException, GeneralSecurityException {
         String boundary = "call" + Long.toHexString(System.nanoTime());
         ByteArrayOutputStream b = new ByteArrayOutputStream();
         for (Map.Entry<String, String> f : fields.entrySet()) {
@@ -43,6 +46,11 @@ final class Sender {
         }
         b.write(("--" + boundary + "--\r\n").getBytes("UTF-8"));
         byte[] data = b.toByteArray();
+        String type = "multipart/form-data; boundary=" + boundary;
+        if (key != null) {
+            data = SecureBox.seal(key, type, data, System.currentTimeMillis());
+            type = SecureBox.CONTENT_TYPE;
+        }
 
         HttpURLConnection c = (HttpURLConnection) new URL(url(target)).openConnection();
         try {
@@ -51,7 +59,7 @@ final class Sender {
             c.setRequestMethod("POST");
             c.setDoOutput(true);
             c.setFixedLengthStreamingMode(data.length);
-            c.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+            c.setRequestProperty("Content-Type", type);
             OutputStream o = c.getOutputStream();
             o.write(data);
             o.close();

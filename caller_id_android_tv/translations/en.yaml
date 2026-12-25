@@ -16,3 +16,6 @@ configuration:
   message:
     name: Message
     description: Text below the caller's name. {phone} is replaced by the name of the phone.
+  password:
+    name: Password
+    description: Optional. Encrypts the reports from the phones. Enter the same password in the Android app.
