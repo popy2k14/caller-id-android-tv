@@ -26,6 +26,8 @@ Example configuration:
 phones:
   - name: Alice                          # must match the phone name set in the Android app
     room_sensor: sensor.alice_room       # its state is the current room
+    fallback_sensor: binary_sensor.alice_bed   # optional: while the room is unknown and this sensor is on ...
+    fallback_room: Bedroom                     # ... this room is used
 tvs:                                     # the first TV that is on and matches the room is used
   - name: Kitchen
     ip: 192.168.1.10

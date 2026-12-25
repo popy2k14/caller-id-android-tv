@@ -1,7 +1,7 @@
 configuration:
   phones:
     name: Phones
-    description: Name as entered in the Android app, plus the sensor whose state is the current room.
+    description: Name as entered in the Android app, plus the sensor whose state is the current room. Optional: fallback_room is used while the room is unknown and fallback_sensor (e.g. a bed sensor) is on.
   tvs:
     name: TVs
     description: The first TV that is on and matches the room is used. Separate rooms with commas.

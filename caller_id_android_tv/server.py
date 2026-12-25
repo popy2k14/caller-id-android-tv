@@ -176,6 +176,11 @@ class CallManager:
             room = get_state(phone["room_sensor"])
             if room.strip().lower() not in NO_ROOM:
                 break
+            sensor, fallback = phone.get("fallback_sensor"), phone.get("fallback_room")
+            if sensor and fallback and get_state(sensor) == "on":
+                log(f"  Room is unknown, {sensor} is on: using {fallback}")
+                room = fallback
+                break
             if attempt < 3:
                 time.sleep(1)
         for tv in self.opt["tvs"]:
@@ -287,6 +292,9 @@ def main():
         Handler.box = SecureBox(password)
         if len(password) < 12:
             log("The password is short, 16 or more random characters are recommended")
+    for phone in options["phones"]:
+        if bool(phone.get("fallback_sensor")) != bool(phone.get("fallback_room")):
+            log(f"{phone['name']}: fallback_sensor and fallback_room only work together")
     threading.Thread(target=Handler.manager.run, daemon=True).start()
     log(f"Ready on port {PORT}. Phones: {', '.join(p['name'] for p in options['phones'])}. "
         f"TVs: {', '.join(t['name'] for t in options['tvs'])}. "

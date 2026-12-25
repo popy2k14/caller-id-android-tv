@@ -1,3 +1,7 @@
+## 1.2.0
+
+- Optional fallback per phone: while its room is unknown, a sensor (e.g. a bed sensor) can provide the room
+
 ## 1.1.0
 
 - Optional password: reports from the phones are encrypted and protected against forgery and replay

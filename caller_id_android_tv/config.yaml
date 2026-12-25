@@ -1,5 +1,5 @@
 name: Caller ID for Android TV
-version: "1.1.0"
+version: "1.2.0"
 slug: caller_id_android_tv
 description: Shows phone calls with name and photo on the TV in the right room and pauses playback
 url: https://github.com/popy2k14/caller-id-android-tv
@@ -31,6 +31,9 @@ schema:
   phones:
     - name: str
       room_sensor: str
+      # Optional, used while the room is unknown and the sensor is on
+      fallback_sensor: str?
+      fallback_room: str?
   tvs:
     - name: str
       ip: str
