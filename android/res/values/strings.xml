@@ -14,7 +14,7 @@
     <string name="permission_call_log">Call log</string>
     <string name="permission_contacts">Contacts</string>
     <string name="title_target">Sending to</string>
-    <string name="title_last">Last report</string>
+    <string name="title_last">Last reports</string>
     <string name="none_yet">none yet</string>
     <string name="status_ringing">ringing</string>
     <string name="status_answered">answered</string>
@@ -37,4 +37,7 @@
     <string name="result_password_wrong">Rejected: wrong password</string>
     <string name="result_clock">Rejected: the clocks of phone and Home Assistant differ too much</string>
     <string name="result_password_unused">Rejected: no password is set in Home Assistant</string>
+    <string name="button_battery">Allow background use</string>
+    <string name="battery_exempt">Unrestricted battery use</string>
+    <string name="result_unreachable">Home Assistant not reached</string>
 </resources>

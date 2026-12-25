@@ -12,7 +12,7 @@
     <string name="permission_call_log">Anrufliste</string>
     <string name="permission_contacts">Kontakte</string>
     <string name="title_target">Sendet an</string>
-    <string name="title_last">Letzte Meldung</string>
+    <string name="title_last">Letzte Meldungen</string>
     <string name="none_yet">noch keine</string>
     <string name="status_ringing">läutet</string>
     <string name="status_answered">abgehoben</string>
@@ -35,4 +35,7 @@
     <string name="result_password_wrong">Abgelehnt: falsches Passwort</string>
     <string name="result_clock">Abgelehnt: Die Uhren von Handy und Home Assistant weichen zu stark ab</string>
     <string name="result_password_unused">Abgelehnt: In Home Assistant ist kein Passwort gesetzt</string>
+    <string name="button_battery">Hintergrundnutzung erlauben</string>
+    <string name="battery_exempt">Akku-Nutzung uneingeschränkt</string>
+    <string name="result_unreachable">Home Assistant nicht erreicht</string>
 </resources>

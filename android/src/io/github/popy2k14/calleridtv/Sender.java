@@ -27,6 +27,34 @@ final class Sender {
         return z.substring(0, start) + host + suffix;
     }
 
+    /**
+     * Repeats the report until it arrives or the time is up. Right after the phone wakes up,
+     * the network can be blocked or not ready for a moment. Failed attempts are added to log.
+     * Returns the HTTP status, or 0 if Home Assistant was not reached.
+     */
+    static int sendWithRetry(String target, Map<String, String> fields, byte[] photo, byte[] key,
+            long budgetMs, StringBuilder log) {
+        long start = System.nanoTime();
+        long pause = 200;
+        while (true) {
+            long begin = (System.nanoTime() - start) / 1000000;
+            try {
+                int code = send(target, fields, photo, key);
+                log.append("  ").append(begin).append(" ms: HTTP ").append(code).append('\n');
+                return code;
+            } catch (Exception e) {
+                log.append("  ").append(begin).append(" ms: ").append(e).append('\n');
+            }
+            if ((System.nanoTime() - start) / 1000000 + pause >= budgetMs) return 0;
+            try {
+                Thread.sleep(pause);
+            } catch (InterruptedException e) {
+                return 0;
+            }
+            pause = Math.min(pause * 2, 800);
+        }
+    }
+
     /** Encrypts the report if key is not null. */
     static int send(String target, Map<String, String> fields, byte[] photo, byte[] key)
             throws IOException, GeneralSecurityException {
@@ -54,7 +82,7 @@ final class Sender {
 
         HttpURLConnection c = (HttpURLConnection) new URL(url(target)).openConnection();
         try {
-            c.setConnectTimeout(2500);
+            c.setConnectTimeout(1500);
             c.setReadTimeout(2500);
             c.setRequestMethod("POST");
             c.setDoOutput(true);

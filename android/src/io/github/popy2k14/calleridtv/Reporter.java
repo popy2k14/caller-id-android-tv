@@ -9,6 +9,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
 import android.provider.ContactsContract;
 import android.util.Base64;
 import java.io.ByteArrayOutputStream;
@@ -59,7 +60,7 @@ final class Reporter {
                         : Base64.encodeToString(SecureBox.deriveKey(password), Base64.NO_WRAP);
                     prefs(c).edit().putString("password", password).putString("key", k).commit();
                 } catch (Exception e) {
-                    prefs(c).edit().putString("last", c.getString(R.string.error, e.toString())).commit();
+                    addToLog(c, c.getString(R.string.error, e.toString()));
                 }
             }
         });
@@ -67,6 +68,12 @@ final class Reporter {
 
     static boolean granted(Context c, String permission) {
         return c.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Without this exemption Android can block the network while the phone is idle. */
+    static boolean batteryExempt(Context c) {
+        return ((PowerManager) c.getSystemService(Context.POWER_SERVICE))
+            .isIgnoringBatteryOptimizations(c.getPackageName());
     }
 
     static void report(Context c, String status, String number, String info) {
@@ -92,28 +99,34 @@ final class Reporter {
     }
 
     static void send(Context c, String status, String name, byte[] photo, String info) {
+        Date start = new Date();
         Map<String, String> f = new LinkedHashMap<String, String>();
         f.put("status", status);
         f.put("name", name);
         f.put("device", device(c));
         f.put("info", info);
-        String result = "";
-        for (int attempt = 0; attempt < 2; attempt++) {
-            try {
-                result = resultText(c, Sender.send(target(c), f, photo, key(c)));
-                break;
-            } catch (Exception e) {
-                result = c.getString(R.string.error, e.getMessage());
-            }
+        StringBuilder attempts = new StringBuilder();
+        // Android allows a broadcast receiver about 10 seconds
+        int code = Sender.sendWithRetry(target(c), f, photo, key(c), 5500, attempts);
+        String time = new SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(start);
+        addToLog(c, time + "  " + statusText(c, status) + "  " + name
+                + (photo != null ? "  (" + c.getString(R.string.with_photo) + ")" : "")
+                + "\n  " + resultText(c, code) + "\n" + attempts + "  " + info);
+    }
+
+    /** Keeps the last reports, newest first. */
+    private static void addToLog(Context c, String entry) {
+        String[] old = prefs(c).getString("log", "").split("\n\n");
+        StringBuilder t = new StringBuilder(entry);
+        for (int i = 0; i < old.length && i < 19; i++) {
+            if (!old[i].isEmpty()) t.append("\n\n").append(old[i]);
         }
-        String time = new SimpleDateFormat("HH:mm:ss", Locale.ROOT).format(new Date());
-        prefs(c).edit().putString("last",
-            time + "  " + statusText(c, status) + "  " + name
-                + (photo != null ? "  (" + c.getString(R.string.with_photo) + ")" : "") + "\n" + result + "\n" + info).apply();
+        prefs(c).edit().remove("last").putString("log", t.toString()).commit();
     }
 
     private static String resultText(Context c, int code) {
         switch (code) {
+            case 0: return c.getString(R.string.result_unreachable);
             case 200: return c.getString(R.string.result_ok);
             case 401: return c.getString(R.string.result_password_missing);
             case 403: return c.getString(R.string.result_password_wrong);

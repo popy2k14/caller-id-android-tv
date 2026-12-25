@@ -61,6 +61,7 @@ The app is available in English and German and follows the language of the phone
 
 1. Install `android/CallerIdForAndroidTV.apk` and grant the three permissions.
    Without "Call log" Android does not pass on the number.
+   Also tap "Allow background use", otherwise calls can get lost while the phone is idle.
 2. Enter the IP address of Home Assistant as the target, the phone name exactly as configured
    in Home Assistant, and the password if you set one.
 3. In the Android app settings, turn off "Pause app activity if unused".

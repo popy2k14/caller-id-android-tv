@@ -58,6 +58,12 @@ public class MainActivity extends Activity
         l.addView(button(getString(R.string.button_permissions), new Runnable() {
             public void run() { requestPermissions(Reporter.PERMISSIONS, 1); }
         }));
+        l.addView(button(getString(R.string.button_battery), new Runnable() {
+            public void run() {
+                startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.fromParts("package", getPackageName(), null)));
+            }
+        }));
         l.addView(button(getString(R.string.button_app_settings), new Runnable() {
             public void run() {
                 startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -126,10 +132,11 @@ public class MainActivity extends Activity
         for (int i = 0; i < names.length; i++) {
             t.append(Reporter.granted(this, Reporter.PERMISSIONS[i]) ? "\u2713 " : "\u2717 ").append(getString(names[i])).append('\n');
         }
+        t.append(Reporter.batteryExempt(this) ? "\u2713 " : "\u2717 ").append(getString(R.string.battery_exempt)).append('\n');
         t.append('\n').append(getString(R.string.title_target)).append('\n').append(Sender.url(Reporter.target(this)))
             .append('\n').append(getString(Reporter.password(this).isEmpty() ? R.string.not_encrypted : R.string.encrypted));
         t.append("\n\n").append(getString(R.string.title_last)).append('\n')
-            .append(Reporter.prefs(this).getString("last", getString(R.string.none_yet)));
+            .append(Reporter.prefs(this).getString("log", getString(R.string.none_yet)));
         info.setText(t.toString());
     }
 
