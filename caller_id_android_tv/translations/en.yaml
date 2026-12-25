@@ -1,0 +1,18 @@
+configuration:
+  phones:
+    name: Phones
+    description: Name as entered in the Android app, plus the sensor whose state is the current room.
+  tvs:
+    name: TVs
+    description: The first TV that is on and matches the room is used. Separate rooms with commas.
+  pause:
+    name: Pause
+    description: When to pause playback.
+  resume:
+    name: Resume after the call
+    description: Presses play, but only if playback was paused because of the call.
+  display_seconds:
+    name: Display time in seconds
+  message:
+    name: Message
+    description: Text below the caller's name. {phone} is replaced by the name of the phone.

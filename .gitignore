@@ -1,0 +1,4 @@
+*.jks
+*.idsig
+android/build/
+__pycache__/

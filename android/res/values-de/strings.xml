@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="label_target">Zieladresse (IP oder volle URL)</string>
+    <string name="label_device">Name dieses Handys (wie in Home Assistant eingetragen)</string>
+    <string name="button_save">Speichern</string>
+    <string name="button_permissions">Berechtigungen erteilen</string>
+    <string name="button_app_settings">App-Einstellungen von Android öffnen</string>
+    <string name="button_test_ringing">Test: Anruf melden</string>
+    <string name="button_test_ended">Test: Ende melden</string>
+    <string name="title_permissions">Berechtigungen</string>
+    <string name="permission_phone">Telefon</string>
+    <string name="permission_call_log">Anrufliste</string>
+    <string name="permission_contacts">Kontakte</string>
+    <string name="title_target">Sendet an</string>
+    <string name="title_last">Letzte Meldung</string>
+    <string name="none_yet">noch keine</string>
+    <string name="status_ringing">läutet</string>
+    <string name="status_answered">abgehoben</string>
+    <string name="status_ended">beendet</string>
+    <string name="with_photo">mit Foto</string>
+    <string name="error">Fehler: %1$s</string>
+    <string name="unknown">Unbekannt</string>
+    <string name="test">Test</string>
+    <string name="test_call">Testanruf</string>
+    <string name="number_field">Nummernfeld</string>
+    <string name="number">Nummer</string>
+    <string name="yes">ja</string>
+    <string name="no">nein</string>
+</resources>

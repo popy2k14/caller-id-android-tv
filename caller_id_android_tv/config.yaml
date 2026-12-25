@@ -1,0 +1,42 @@
+name: Caller ID for Android TV
+version: "1.0.0"
+slug: caller_id_android_tv
+description: Shows phone calls with name and photo on the TV in the right room and pauses playback
+url: https://github.com/popy2k14/caller-id-android-tv
+arch:
+  - amd64
+  - aarch64
+startup: application
+boot: auto
+homeassistant_api: true
+ports:
+  7676/tcp: 7676
+ports_description:
+  7676/tcp: Reports from the phone
+# Example values, replace them with your own
+options:
+  phones:
+    - name: Alice
+      room_sensor: sensor.alice_room
+  tvs:
+    - name: Living room
+      ip: 192.168.1.10
+      player: media_player.tv_living_room
+      rooms: Living room, Dining room
+  pause: on_ring
+  resume: true
+  display_seconds: 15
+  message: is calling {phone}
+schema:
+  phones:
+    - name: str
+      room_sensor: str
+  tvs:
+    - name: str
+      ip: str
+      player: str
+      rooms: str
+  pause: list(on_ring|on_answer|never)
+  resume: bool
+  display_seconds: int(3,60)
+  message: str
